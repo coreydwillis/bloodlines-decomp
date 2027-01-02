@@ -26,6 +26,8 @@ The Polish inventory has 7,697 functions, Russian has 7,697, and Czech has 7,616
 
 Among 26 named Polish scene functions, 12 have unique exact-body links in Russian. These are six `PointerArray::reserve`, three `PointerArray::eraseAt`, and three `PointerArray::slotAtChecked` entries. Six have exact links in Czech, comprising the three `eraseAt` and three `slotAtChecked` entries. None of the named reserve functions link exactly into Czech. The three scene deletion wrappers and `deleteSoundGroup` have no exact links in either other build. The Polish scene loader at `0x0043ED90` is 22,656 bytes in both Polish and Russian but its Russian body hash differs.
 
+The Polish `TEscene` constructor at `0x005B29E0` and destructor at `0x005B35B4` initialize and clean up the same 19 members in reverse order. Neither has a unique exact-body link in the Russian or Czech inventory, so cross-build identity is unresolved.
+
 The reviewed named exact links are published in the [Polish–Russian table](../targets/polish-russian-function-links.csv) and the [Polish–Czech table](../targets/polish-czech-function-links.csv). Full inventories and raw link reports remain local. Matching bytes provide candidate correspondences, not proof of shared source, ABI compatibility or equivalent behavior. Differing bytes can still represent related code when addresses or constants affect the body.
 
 ## Shared core and edition adapters
