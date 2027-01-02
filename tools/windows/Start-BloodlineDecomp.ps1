@@ -72,7 +72,17 @@ function Set-LocalJdk {
         $javaBin = Split-Path -Parent $JavaExe
         $javacExe = Join-Path $javaBin 'javac.exe'
         if (-not (Test-Path -LiteralPath $javacExe -PathType Leaf)) { return $false }
-        $versionText = (& $JavaExe -XshowSettings:properties -version 2>&1 | Out-String)
+        # Java writes its version banner to stderr. PowerShell 7 can promote that
+        # native stderr stream to a terminating error when ErrorActionPreference
+        # is Stop, even though java exits successfully. Temporarily allow those
+        # records while capturing the combined output for the checks below.
+        $previousErrorActionPreference = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            $versionText = (& $JavaExe -XshowSettings:properties -version 2>&1 | Out-String)
+        } finally {
+            $ErrorActionPreference = $previousErrorActionPreference
+        }
         if (($versionText -notmatch 'java\.specification\.version\s*=\s*(?:1\.)?(\d+)') -or
             ([int]$Matches[1] -lt 25) -or ($versionText -notmatch 'sun\.arch\.data\.model\s*=\s*64')) {
             return $false
