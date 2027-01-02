@@ -30,4 +30,4 @@ python -m unittest discover -s tests -v
 
 The inspector reads the file without executing it. Add `--output local/report.json` to save a new report. Create the local directory first. Reports contain metadata and hashes only.
 
-See [tools](docs/tools.md), [architecture](docs/architecture.md), [edition comparison](docs/editions.md) and [evidence policy](docs/evidence.md). Do not commit game executables, assets, extracted code, raw decompiler output or proprietary toolchains.
+See [tools](docs/tools.md), [architecture](docs/architecture.md), [edition comparison](docs/editions.md), [initial function notes](docs/initial-function-notes.md) and [evidence policy](docs/evidence.md). Do not commit game executables, assets, extracted code, raw decompiler output or proprietary toolchains.

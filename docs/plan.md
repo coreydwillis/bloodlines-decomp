@@ -36,3 +36,15 @@ Expose stable lifecycle and settings interfaces to the launcher. Keep original b
 - Establish a private Ghidra analysis and a documented compiler hypothesis.
 - Recover and test one small configuration or path-handling function.
 - Document a reproducible comparison method and limitations.
+
+## Current working slice
+
+Start at the three scene-deletion entries recorded in [initial function notes](initial-function-notes.md). Their embedded error strings give strong candidate names, and the object variant calls four small helpers that behave like pointer-array accessors. This family is narrow enough to investigate without claiming that Ghidra pseudocode is source.
+
+1. Map where the parallel count, begin, indexed-item and checked-slot helpers for lights and particles receive their `this` pointer. Their count, begin and unchecked-entry bodies already share exact hashes across all three lists.
+2. Follow the notification helper and the two global fields used while later entries are updated. Record address coordinate system and references for each finding.
+3. Inspect constructors and allocation/free paths for the scene arrays. Keep pointer ownership and object lifetime uncommitted until cross-references or runtime evidence confirm them.
+4. Choose a leaf helper with simple inputs and outputs, implement a readable candidate in source, and test it with synthetic arrays, boundary indices and null storage.
+5. Identify the compiler and flags before attempting byte matching. Keep behavioral reconstruction, first-pass pseudocode and exact matching as separate progress counts.
+
+The new findings are name and behavior hypotheses tied to the Polish target hash and function-body hashes. None is counted as reviewed source or a byte match yet.
