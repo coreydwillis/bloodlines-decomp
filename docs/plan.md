@@ -36,3 +36,15 @@ Expose stable lifecycle and settings interfaces to the launcher. Keep original b
 - Establish a private Ghidra analysis and a documented compiler hypothesis.
 - Recover and test one small configuration or path-handling function.
 - Document a reproducible comparison method and limitations.
+
+## Current working slice
+
+Start at the three scene-deletion entries recorded in [initial function notes](initial-function-notes.md). Their embedded error strings give strong candidate names, and the object variant calls four small helpers that behave like pointer-array accessors. This family is narrow enough to investigate without claiming that Ghidra pseudocode is source.
+
+1. Map constructors and adjacent scene methods around the nine observed array subobjects. The deletion entries pass scene offsets `+0xA8`, `+0xB8`, `+0x120`, `+0x130`, `+0x150`, `+0x170`, `+0x2D4`, `+0x2E4`, and `+0x308` to their list helpers. The helper families share exact hashes for count, begin, and unchecked entry access.
+2. Follow the shared post-delete update path. Nine deletion entries write sparse category values from `0` through `12` to `0x006D1B50`, then write a shifted-entry index to `0x006D1B54` before calling `0x00403EE0`. Resolve the helper's data flow and all consumers before assigning semantic names to these globals.
+3. Inspect constructors and allocation/free paths for the scene arrays. Keep pointer ownership and object lifetime uncommitted until cross-references or runtime evidence confirm them.
+4. Choose a leaf helper with simple inputs and outputs, implement a readable candidate in source, and test it with synthetic arrays, boundary indices and null storage.
+5. Identify the compiler and flags before attempting byte matching. Keep behavioral reconstruction, first-pass pseudocode and exact matching as separate progress counts.
+
+The new findings are name and behavior hypotheses tied to the Polish target hash and function-body hashes. The offsets and global writes above are assembly-confirmed for this executable. None is counted as reviewed source or a byte match yet.
