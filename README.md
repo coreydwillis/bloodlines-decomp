@@ -1,6 +1,6 @@
-# bloodlines-decomp
+# Bloodline-Decomp
 
-Source recovery research for **Bloodline (2004/2005)**, the Windows game by Zima Software. The repository name uses “bloodlines” for the project identifier. This project is unrelated to Vampire: The Masquerade – Bloodlines.
+Source recovery research for **Bloodline (2004/2005)**, the Windows game by Zima Software. This project is unrelated to Vampire: The Masquerade – Bloodlines.
 
 The goal is to understand the original engine, recover and validate useful source where feasible, and eventually evaluate native builds for modern systems. The [Bloodline Launcher](https://github.com/coreydwillis/Bloodline-Launcher) remains the practical compatibility path today.
 
