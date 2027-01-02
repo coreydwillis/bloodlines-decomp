@@ -83,4 +83,15 @@ Generate a progress report:
 
 The report counts matching functions only when the entry is in the inventory and an evidence reference is present. `matched` must mean the reconstructed source compiles to identical function bytes with a documented, compatible compiler and settings. Until that method is established, use `reviewed` for source work that has not byte-matched. This is deliberately separate from Ghidra's decompiler output.
 
+To update the top-level README badges and count table from the same local files, add `-UpdateReadme`:
+
+```powershell
+.\tools\windows\Update-BloodlineProgress.ps1 `
+  -Inventory '.\local\functions-20270102-120000.csv' `
+  -Ledger '.\local\progress-ledger.csv' `
+  -UpdateReadme
+```
+
+Review the resulting README diff before committing. The inventory and ledger remain local, while the generated counts and percentages are public.
+
 All original executables, Ghidra project data, inventory exports, and progress ledgers stay local and are ignored by Git. Share reviewed source and concise evidence notes only after checking the repository's [evidence policy](../../docs/evidence.md).

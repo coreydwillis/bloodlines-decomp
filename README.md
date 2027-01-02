@@ -1,8 +1,8 @@
 # Bloodline-Decomp
 
 [![Function inventory](https://img.shields.io/badge/Function%20inventory-7%2C697%20discovered-informational)](#status)
-[![Reviewed source](https://img.shields.io/badge/Reviewed%20source-0%25-red)](https://github.com/coreydwillis/Bloodline-Decomp/issues/9)
-[![Byte-matched functions](https://img.shields.io/badge/Byte--matched%20functions-0%25-red)](https://github.com/coreydwillis/Bloodline-Decomp/issues/9)
+[![Reviewed source](https://img.shields.io/badge/Reviewed%20source-0.00%25-red)](https://github.com/coreydwillis/Bloodline-Decomp/issues/9)
+[![Byte-matched functions](https://img.shields.io/badge/Byte--matched%20functions-0.00%25-red)](https://github.com/coreydwillis/Bloodline-Decomp/issues/9)
 
 Current work is tracked in [scene initialization and cleanup](https://github.com/coreydwillis/Bloodline-Decomp/issues/7), [cross-edition verification](https://github.com/coreydwillis/Bloodline-Decomp/issues/8), and [reproducible progress counts](https://github.com/coreydwillis/Bloodline-Decomp/issues/9).
 
