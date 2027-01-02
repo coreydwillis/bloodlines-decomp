@@ -8,7 +8,9 @@ param(
 
     [string[]] $CompareExecutable = @(),
 
-    [switch] $InspectOnly
+    [switch] $InspectOnly,
+
+    [switch] $ExportPseudocode
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,6 +26,8 @@ if (-not $python) { throw 'Python 3.10 or newer is required. Install Python and 
 function Get-DownloadedFile {
     param([string] $Uri, [string] $Destination, [string] $Sha256)
     if (-not (Test-Path -LiteralPath $Destination -PathType Leaf)) {
+        $destinationDirectory = Split-Path -Parent $Destination
+        $null = New-Item -ItemType Directory -Path $destinationDirectory -Force
         Write-Host "Downloading $([System.IO.Path]::GetFileName($Destination))"
         Invoke-WebRequest -Uri $Uri -OutFile $Destination -UseBasicParsing
     }
@@ -40,35 +44,47 @@ function Get-LocalGhidra {
         if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) { throw "Ghidra headless launcher not found: $candidate" }
         return (Split-Path -Parent (Split-Path -Parent $candidate))
     }
-    $found = Get-ChildItem -LiteralPath $ToolsRoot -Filter 'analyzeHeadless.bat' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($found) { return (Split-Path -Parent (Split-Path -Parent $found.FullName)) }
+    $found = Get-ChildItem -LiteralPath $ToolsRoot -Directory -Filter 'ghidra_12.2_PUBLIC*' -ErrorAction SilentlyContinue |
+        ForEach-Object { Join-Path $_.FullName 'support\analyzeHeadless.bat' } |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+    if ($found) { return (Split-Path -Parent (Split-Path -Parent $found)) }
 
-    Write-Host 'Ghidra was not found. Downloading the latest official release into the ignored local\tools folder.'
-    $headers = @{ 'User-Agent' = 'Bloodline-Decomp-local-setup' }
-    $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/NationalSecurityAgency/ghidra/releases/latest' -Headers $headers
-    $asset = @($release.assets | Where-Object { $_.name -match '^ghidra_.*_PUBLIC_.*\.zip$' }) | Select-Object -First 1
-    if (-not $asset) { throw 'The latest Ghidra release did not expose its official public ZIP asset.' }
-    $digest = if ($asset.digest -match '^sha256:(.+)$') { $Matches[1] } else { $null }
-    if (-not $digest -and $release.body -match 'SHA-256:\s*`([0-9a-fA-F]{64})`') { $digest = $Matches[1] }
-    if (-not $digest) { throw 'The official Ghidra release did not publish a SHA-256 digest. Refusing an unchecked download.' }
-    $archive = Join-Path $ToolsRoot $asset.name
-    Get-DownloadedFile -Uri $asset.browser_download_url -Destination $archive -Sha256 $digest
+    $releaseTag = 'Ghidra_12.2_build'
+    $assetName = 'ghidra_12.2_PUBLIC_20261016.zip'
+    $digest = '2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67'
+    $downloadUri = "https://github.com/NationalSecurityAgency/ghidra/releases/download/$releaseTag/$assetName"
+    Write-Host 'Ghidra 12.2 was not found. Downloading the pinned official release into ignored local\tools.'
+    $archive = Join-Path $ToolsRoot $assetName
+    Get-DownloadedFile -Uri $downloadUri -Destination $archive -Sha256 $digest
     $null = New-Item -ItemType Directory -Path $ToolsRoot -Force
     Expand-Archive -LiteralPath $archive -DestinationPath $ToolsRoot -Force
-    $found = Get-ChildItem -LiteralPath $ToolsRoot -Filter 'analyzeHeadless.bat' -File -Recurse | Select-Object -First 1
+    $found = Join-Path $ToolsRoot 'ghidra_12.2_PUBLIC\support\analyzeHeadless.bat'
     if (-not $found) { throw 'Ghidra ZIP extracted, but analyzeHeadless.bat was not found.' }
-    return (Split-Path -Parent (Split-Path -Parent $found.FullName))
+    if (-not (Test-Path -LiteralPath $found -PathType Leaf)) { throw 'Ghidra ZIP extracted, but analyzeHeadless.bat was not found.' }
+    return (Split-Path -Parent (Split-Path -Parent $found))
 }
 
 function Set-LocalJdk {
     param([string] $ToolsRoot)
-    $java = Get-Command java -ErrorAction SilentlyContinue
-    $major = 0
-    if ($java) {
-        $versionText = (& $java.Source -version 2>&1 | Out-String)
-        if ($versionText -match 'version "(?:1\.)?(\d+)') { $major = [int]$Matches[1] }
+    $javaCandidates = @()
+    if ($env:JAVA_HOME) {
+        $javaHomeExe = Join-Path $env:JAVA_HOME 'bin\java.exe'
+        if (Test-Path -LiteralPath $javaHomeExe -PathType Leaf) { $javaCandidates += $javaHomeExe }
     }
-    if ($major -ge 25) { return }
+    $pathJava = Get-Command java -ErrorAction SilentlyContinue
+    if ($pathJava) { $javaCandidates += $pathJava.Source }
+    foreach ($javaExe in ($javaCandidates | Select-Object -Unique)) {
+        $versionText = (& $javaExe -version 2>&1 | Out-String)
+        if (($versionText -match 'version "(?:1\.)?(\d+)') -and ([int]$Matches[1] -ge 25)) {
+            $javaHome = Split-Path -Parent (Split-Path -Parent $javaExe)
+            $env:JAVA_HOME = $javaHome
+            $javaBin = Join-Path $javaHome 'bin'
+            if (-not (($env:PATH -split [System.IO.Path]::PathSeparator) -contains $javaBin)) {
+                $env:PATH = $javaBin + [System.IO.Path]::PathSeparator + $env:PATH
+            }
+            return
+        }
+    }
 
     Write-Host 'A 64-bit JDK 25 is required by the current Ghidra release. Preparing a private copy under local\tools.'
     $api = 'https://api.adoptium.net/v3/assets/latest/25/hotspot?architecture=x64&image_type=jdk&jvm_impl=hotspot&os=windows&vendor=eclipse'
@@ -144,7 +160,8 @@ if (-not $driveLetter) { throw 'No unused drive letter is available for a tempor
 $subst = Join-Path $env:SystemRoot 'System32\subst.exe'
 & $subst "${driveLetter}:" $workspaceRoot
 if ($LASTEXITCODE -ne 0) { throw "Could not create a temporary drive alias for $workspaceRoot" }
-$mappedRepo = "${driveLetter}:\Bloodline-Decomp"
+$repoRelativePath = $repoRoot.Substring($workspaceRoot.Length).TrimStart([char]'\', [char]'/')
+$mappedRepo = Join-Path "${driveLetter}:\" $repoRelativePath
 $mappedExe = "${driveLetter}:\local-playtest-polish\Bloodline.exe"
 try {
     $mappedGhidraRoot = $ghidraRoot
@@ -161,7 +178,10 @@ try {
     if ($exePath.StartsWith($workspaceRoot + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
         $mappedExe = "${driveLetter}:\" + $exePath.Substring($workspaceRoot.Length + 1)
     }
-    & $mappedHeadless $mappedProjectDir $projectName -import $mappedExe -scriptPath $mappedScriptDir -postScript ExportFunctionInventory.java $mappedCsv $mappedPseudocode
+    $ghidraArguments = @($mappedProjectDir, $projectName, '-import', $mappedExe, '-scriptPath', $mappedScriptDir,
+        '-postScript', 'ExportFunctionInventory.java', $mappedCsv)
+    if ($ExportPseudocode) { $ghidraArguments += $mappedPseudocode }
+    & $mappedHeadless @ghidraArguments
     $ghidraExitCode = $LASTEXITCODE
 } finally {
     & $subst "${driveLetter}:" /d | Out-Null
@@ -171,6 +191,6 @@ if (-not (Test-Path -LiteralPath $csvOutput -PathType Leaf)) { throw 'Ghidra did
 $functionCount = [Math]::Max(0, @(Import-Csv -LiteralPath $csvOutput).Count)
 Write-Host "Ghidra discovered and processed $functionCount functions. The C-like output is pseudocode, not recovered source."
 Write-Host "Function metadata: $csvOutput"
-Write-Host "Private pseudocode: $pseudocodeOutput"
+if ($ExportPseudocode) { Write-Host "Private pseudocode: $pseudocodeOutput" }
 Write-Host "Ghidra project: $projectDir\$projectName"
 Write-Host 'Do not commit the original executable, project database, inventory, or pseudocode. Use these local results to guide reviewed, evidence-backed source recovery.'

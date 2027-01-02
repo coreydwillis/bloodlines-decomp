@@ -1,6 +1,6 @@
 # Windows PowerShell helpers
 
-These helpers prepare repeatable local analysis for the Polish Bloodline executable recorded in `targets/polish-1000000.json`. The main workflow fingerprints the executable, then automatically downloads the latest official Ghidra release and a private JDK 25 if needed, verifies published SHA-256 digests, imports the executable into a local project, runs Ghidra auto-analysis, and exports function metadata plus pseudocode. It does not execute or modify the game. All downloads, reports, and Ghidra databases go under ignored `local/`.
+These helpers prepare repeatable local analysis for the Polish Bloodline executable recorded in `targets/polish-1000000.json`. The main workflow fingerprints the executable, then uses the pinned Ghidra 12.2 release and a private JDK 25 if needed, verifies SHA-256 digests, imports the executable into a local project, runs Ghidra auto-analysis, and exports function metadata. Full-function pseudocode export is opt-in. It does not execute or modify the game. All downloads, reports, and Ghidra databases go under ignored `local/`.
 
 ## Requirements
 
@@ -18,7 +18,17 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\tools\windows\Start-BloodlineDecomp.ps1 -Executable 'C:\Games\Bloodline\Bloodline.exe'
 ```
 
-This writes a metadata-only JSON report to `local/`, verifies the known Polish SHA-256, and proceeds into Ghidra auto-analysis. It creates a private project, exports a function CSV with exact raw function-body SHA-256 values, and asks Ghidra to decompile each discovered function into a local pseudocode file. First-time tool downloads are about 700 MB combined. Each run gets a timestamped project and output files.
+This writes a metadata-only JSON report to `local/`, verifies the known Polish SHA-256, and proceeds into Ghidra auto-analysis. It creates a private project and exports a function CSV with exact raw function-body SHA-256 values. The automatic Ghidra download is pinned to release 12.2 and checked against its recorded SHA-256, so repeated runs use a stable analysis version. First-time tool downloads are about 700 MB combined. Each run gets a timestamped project and output files.
+
+Request a full Ghidra pseudocode export explicitly with `-ExportPseudocode`:
+
+```powershell
+.\tools\windows\Start-BloodlineDecomp.ps1 `
+  -Executable 'C:\Games\Bloodline\Bloodline.exe' `
+  -ExportPseudocode
+```
+
+This decompiles every discovered function and can take substantially longer than inventory export. Keep the result private under `local/`.
 
 Compare another edition against the selected baseline:
 
@@ -38,7 +48,7 @@ Use an existing Ghidra installation instead of the automatic local download:
   -GhidraHome 'C:\Tools\ghidra_12.2_PUBLIC'
 ```
 
-To only fingerprint the file without running Ghidra, add `-InspectOnly`. Ghidra projects are saved under `local\ghidra-projects`, and CSV and pseudocode exports are saved directly under `local/`. Function discovery can miss functions. The generated C-like listing is Ghidra pseudocode and must not be counted as recovered source or committed to Git. Use it as private analysis material to guide reviewed, evidence-backed implementations.
+To only fingerprint the file without running Ghidra, add `-InspectOnly`. Ghidra projects are saved under `local\ghidra-projects`, and CSV exports are saved directly under `local/`. Function discovery can miss functions. When requested, the generated C-like listing is Ghidra pseudocode and must not be counted as recovered source or committed to Git. Use it as private analysis material to guide reviewed, evidence-backed implementations.
 
 After generating inventories for multiple verified executable builds, link unique exact-byte function matches with:
 
