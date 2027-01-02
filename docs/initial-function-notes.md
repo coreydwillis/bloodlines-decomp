@@ -88,7 +88,7 @@ The constructor and destructor call-site pairs are listed below to make the next
 | `+0x7C` | `0x005B3E70` | `0x005B3EB0` | Unresolved subobject |
 | `+0xA8` | `0x005B3970` | `0x005B3990` | Object pointer array; scene-level deletion walk is separate from array cleanup |
 | `+0xB8` | `0x005B39B0` | `0x005B39D0` | Light pointer array, storage/element ownership unresolved |
-| `+0xC8` | `0x005B39F0` | `0x005B3A10` | Unresolved array-like subobject |
+| `+0xC8` | `0x005B39F0` | `0x005B3A10` | Four-byte array-like storage; element meaning unresolved |
 | `+0x120` | `0x005B3A30` | `0x005B3A50` | Particle pointer array, storage/element ownership unresolved |
 | `+0x130` | `0x005B3A70` | `0x005B3A90` | Unresolved subobject |
 | `+0x140` | `0x005B3AB0` | `0x005B3AD0` | Sound-group pointer array; subobject cleanup does not destroy slot values |
@@ -99,12 +99,14 @@ The constructor and destructor call-site pairs are listed below to make the next
 | `+0x2D4` | `0x005B3BB0` | `0x005B3BD0` | Unresolved subobject |
 | `+0x2E4` | `0x005B3BF0` | `0x005B3C10` | Unresolved subobject |
 | `+0x308` | `0x005B3C30` | `0x005B3C50` | Unresolved subobject |
-| `+0x3F8` | `0x005B3C70` | `0x005B3C90` | Unresolved array-like subobject |
+| `+0x3F8` | `0x005B3C70` | `0x005B3C90` | Four-byte array-like storage; element meaning unresolved |
 | `+0x40C` | `0x005B3CB0` | `0x005B3CD0` | Unresolved subobject |
 
 The helper pairs are not all unique by body. For example, the constructor reuses `0x005B3DD0` and the destructor reuses `0x005B3E10` for both `+0x5C` and `+0x6C`. The `+0x140` pointer-array classification is supported by `deleteSoundGroup` and loader growth evidence. Its element lifetime still needs separate analysis.
 
 The inner cleanup calls for the four pointer arrays at `+0xA8`, `+0xB8`, `+0x120`, and `+0x140` clarify the distinction between array storage and the pointed-to values. Each subobject destructor walks the live slots and passes each slot address to a category-specific `destroy` wrapper. The wrappers call leaf functions at `0x004057B0`, `0x004057C0`, `0x004057D0`, or `0x004057F0`, respectively. Each leaf function contains only a prologue and return. The destructor then passes the array's begin pointer through a category-specific wrapper to `0x0065FD60`, and resets the three storage fields to zero. This establishes no per-slot destruction in these four subobject cleanup paths and a separate buffer-release call path. It does not establish whether the pointed-to values are owned elsewhere or reference-counted through other operations. For `+0xA8`, the scene destructor also has the earlier reverse walk through `0x0044AF00` that calls the `deleteObject` path for qualifying entries. That separate path must be traced before describing object ownership. No corresponding scene-level light or particle deletion walk has been established yet.
+
+The array-like subobjects at `+0xC8` and `+0x3F8` also use begin, end, and allocation-end fields, iterate live entries at four-byte strides, and pass their backing pointer to `0x0065FD60` through category-specific wrappers before zeroing the three fields. Their per-entry cleanup paths end at `0x004098A0` and `0x0043ED80`, each a five-byte prologue-and-return function. This supports an array-storage classification with no per-entry cleanup in these destructor paths. The element meanings remain unknown.
 
 The cleanup chain includes `0x0044C870`, which calls `0x0044AF00` with the same `this` pointer. `0x0044AF00` walks the object list at `this + 0xA8` in reverse and calls the named `TEscene::deleteObject` wrapper for qualifying entries. The constructor and destructor have no unique exact-body links in the available Russian or Czech inventories, so their cross-build identities remain unresolved. Function hashes and evidence notes are in [the Polish target notes](../targets/polish-function-notes.csv).
 
