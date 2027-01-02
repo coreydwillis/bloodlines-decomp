@@ -1,5 +1,11 @@
 # Bloodline-Decomp
 
+[![Function inventory](https://img.shields.io/badge/Function%20inventory-7%2C697%20discovered-informational)](#status)
+[![Reviewed source](https://img.shields.io/badge/Reviewed%20source-0%25-red)](https://github.com/coreydwillis/Bloodline-Decomp/issues/9)
+[![Byte-matched functions](https://img.shields.io/badge/Byte--matched%20functions-0%25-red)](https://github.com/coreydwillis/Bloodline-Decomp/issues/9)
+
+Current work is tracked in [scene initialization and cleanup](https://github.com/coreydwillis/Bloodline-Decomp/issues/7), [cross-edition verification](https://github.com/coreydwillis/Bloodline-Decomp/issues/8), and [reproducible progress counts](https://github.com/coreydwillis/Bloodline-Decomp/issues/9).
+
 Source recovery research for **Bloodline (2004/2005)**, the Windows game by Zima Software. This project is unrelated to Vampire: The Masquerade – Bloodlines.
 
 The goal is to understand the original engine, recover and validate useful source where feasible, and eventually evaluate native builds for modern systems. The [Bloodline Launcher](https://github.com/coreydwillis/Bloodline-Launcher) remains the practical compatibility path today.
@@ -12,7 +18,7 @@ The project starts with an executable inventory tool, a verified Polish fingerpr
 
 | Measure | Progress |
 | --- | ---: |
-| Reviewed, source-backed functions | 0 |
+| Reviewed, source-backed functions | 0 / 7,697 (0.00%) |
 | Functions discovered by Ghidra 12.2 | 7,697 |
 | Evidence-backed byte-matched functions | 0 / 7,697 (0.00%) |
 | Matching code bytes | Not measured |
