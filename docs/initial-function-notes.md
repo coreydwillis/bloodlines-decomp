@@ -106,6 +106,8 @@ The inner cleanup calls for the four pointer arrays at `+0xA8`, `+0xB8`, `+0x120
 
 The cleanup chain includes `0x0044C870`, which calls `0x0044AF00` with the same `this` pointer. `0x0044AF00` walks the object list at `this + 0xA8` in reverse and calls the named `TEscene::deleteObject` wrapper for qualifying entries. The constructor and destructor have no unique exact-body links in the available Russian or Czech inventories, so their cross-build identities remain unresolved. Function hashes and evidence notes are in [the Polish target notes](../targets/polish-function-notes.csv).
 
+Within `deleteObject`, the selected pointer is read from the `+0xA8` slot. If it is non-null, the function loads the object's first vtable entry and calls it with the pointer as `this` and deletion flag `1`, then removes the list slot. The scene-wide walk at `0x0044AF00` reaches this path only when the per-entry checks at `+0x324` and `+0x325` pass. This is direct evidence of a conditional deleting-destructor call for object-list entries. The exact meaning of those two flags and whether every scene object is covered remain unresolved.
+
 ## Evidence still needed
 
 - Corroborate the constructor and destructor candidates against other executable editions. Trace ownership and element types for each scene subobject. The Polish build has matched constructor/destructor call sequences, while object, light, particle, and sound-group storage has pointer-array evidence.
