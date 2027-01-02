@@ -95,7 +95,7 @@ The constructor and destructor call-site pairs are listed below to make the next
 | `+0x150` | `0x005B3AF0` | `0x005B3B10` | Unresolved subobject |
 | `+0x160` | `0x005B3B30` | `0x005B3B50` | Unresolved subobject |
 | `+0x170` | `0x005B3B70` | `0x005B3B90` | Unresolved subobject |
-| `+0x180` | `0x00567B10` | `0x00567B60` | Unresolved subobject |
+| `+0x180` | `0x00567B10` | `0x00567B60` | Constructor builds a nested subobject at member-relative `+0xAC`; destructor helper has no cleanup calls |
 | `+0x2D4` | `0x005B3BB0` | `0x005B3BD0` | Four-byte array storage; per-entry cleanup stub is empty |
 | `+0x2E4` | `0x005B3BF0` | `0x005B3C10` | Four-byte array storage; per-entry cleanup stub is empty |
 | `+0x308` | `0x005B3C30` | `0x005B3C50` | Four-byte array storage; per-entry cleanup stub is empty |
@@ -113,6 +113,8 @@ The subobjects at `+0x130`, `+0x150`, `+0x160`, and `+0x170` have the same three
 The same pattern appears at `+0x2D4`, `+0x2E4`, `+0x308`, and `+0x40C`. Each helper divides capacity by four, walks four-byte live entries, routes them to a per-entry wrapper ending at an empty five-byte leaf, passes the backing pointer through a category-specific wrapper to `0x0065FD60`, and clears begin, end, and allocation-end. Existing delete-function evidence identifies roles for `+0x2D4`, `+0x2E4`, and `+0x308`; the role of `+0x40C` remains unresolved. This describes storage teardown only and does not establish what the entries represent or their lifetime elsewhere.
 
 Three earlier members also use begin, end, and allocation-end fields, with distinct record strides. The destructor at `+0x30` divides capacity by `0x1C` and walks live records by `0x1C`; its per-record path ends at the empty leaf `0x0041B7F0`. The shared destructor for `+0x5C` and `+0x6C` uses an 8-byte stride and reaches the empty leaf `0x0041B980`. Their element meanings remain unresolved. The `+0x7C` destructor uses a 20-byte stride and walks records through `0x0041A550`, `0x0041BAC0`, `0x00417490`, and `0x00402C30`. The final helper calls `0x00403160` with flag `1`. That routine checks a field at `+4`, reads a byte at one byte before its stored pointer, decrements values other than `0` and `0xFF`, and routes the `0` or `0xFF` cases to `0x0065FD60` with the preceding address. This is a byte-based reference or allocation-control path inside each record. The byte's exact meaning and the record type remain unresolved.
+
+The constructor for the member at `+0x180` calls `0x004E67E0` with `this + 0xAC`, then writes scalar values at member-relative offsets `+0`, `+4`, `+8`, `+0xA0`, and `+0xA8`. Its destructor helper at `0x00567B60` only establishes a stack frame and returns. This records the observed initialization and teardown shape without assigning a type to the nested subobject or the scalar fields.
 
 The cleanup chain includes `0x0044C870`, which calls `0x0044AF00` with the same `this` pointer. `0x0044AF00` walks the object list at `this + 0xA8` in reverse and calls the named `TEscene::deleteObject` wrapper for qualifying entries. The constructor and destructor have no unique exact-body links in the available Russian or Czech inventories, so their cross-build identities remain unresolved. Function hashes and evidence notes are in [the Polish target notes](../targets/polish-function-notes.csv).
 
