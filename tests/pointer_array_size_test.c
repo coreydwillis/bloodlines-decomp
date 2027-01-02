@@ -6,8 +6,13 @@ int main(void)
 {
     bloodline_pointer_array32_view array = {0, 0, 0, 0};
 
+    assert(bloodline_pointer_array_begin_candidate(&array) == 0);
     assert(bloodline_pointer_array_size_candidate(&array) == 0);
 
+    array.begin_address = 0x12345678;
+    assert(bloodline_pointer_array_begin_candidate(&array) == 0x12345678);
+
+    array.begin_address = 0;
     array.end_address = 0x2000;
     assert(bloodline_pointer_array_size_candidate(&array) == 0);
 
