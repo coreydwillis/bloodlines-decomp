@@ -4,7 +4,7 @@
 [![Reviewed source](https://img.shields.io/badge/Reviewed%20source-0.00%25-red)](https://github.com/coreydwillis/Bloodline-Decomp/issues/9)
 [![Byte-matched functions](https://img.shields.io/badge/Byte--matched%20functions-0.00%25-red)](https://github.com/coreydwillis/Bloodline-Decomp/issues/9)
 
-Current work is tracked in [scene initialization, cleanup, and member ownership](https://github.com/coreydwillis/Bloodline-Decomp/issues/7). [Cross-edition verification](https://github.com/coreydwillis/Bloodline-Decomp/issues/8) and [reproducible progress counts](https://github.com/coreydwillis/Bloodline-Decomp/issues/9) are complete.
+Current work is tracked in [TEscene member ownership and helper validation](https://github.com/coreydwillis/Bloodline-Decomp/issues/16). [Scene initialization and cleanup mapping](https://github.com/coreydwillis/Bloodline-Decomp/issues/7), [cross-edition verification](https://github.com/coreydwillis/Bloodline-Decomp/issues/8), and [reproducible progress counts](https://github.com/coreydwillis/Bloodline-Decomp/issues/9) are complete.
 
 Source recovery research for **Bloodline (2004/2005)**, the Windows game by Zima Software. This project is unrelated to Vampire: The Masquerade – Bloodlines.
 
