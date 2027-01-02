@@ -1,7 +1,7 @@
 # Private Ghidra workflow
 
 1. Run [the PowerShell workflow](../tools/windows/README.md) against your executable. It verifies the hash, prepares official Ghidra and JDK 25 under ignored `local/tools/` as needed, creates a private project, and runs headless auto-analysis.
-2. The post-script exports a function inventory CSV and Ghidra pseudocode under `local/`. Pseudocode is analysis output, not recovered source. It is excluded from Git.
+2. The post-script exports a function inventory CSV with raw function-body SHA-256 fingerprints and Ghidra pseudocode under `local/`. Fingerprints support conservative exact-byte linking across builds. Pseudocode is analysis output, not recovered source. Both are excluded from Git.
 3. Inspect the entry point, imports and cross-references. Mark inferred names as hypotheses until verified.
 4. Select a small function, record its calling convention and evidence, and write a minimal implementation and synthetic tests. Compare against the original in an isolated local experiment.
 

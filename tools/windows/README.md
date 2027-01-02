@@ -18,7 +18,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\tools\windows\Start-BloodlineDecomp.ps1 -Executable 'C:\Games\Bloodline\Bloodline.exe'
 ```
 
-This writes a metadata-only JSON report to `local/`, verifies the known Polish SHA-256, and proceeds into Ghidra auto-analysis. It creates a private project, exports a function CSV, and asks Ghidra to decompile each discovered function into a local pseudocode file. First-time tool downloads are about 700 MB combined. Each run gets a timestamped project and output files.
+This writes a metadata-only JSON report to `local/`, verifies the known Polish SHA-256, and proceeds into Ghidra auto-analysis. It creates a private project, exports a function CSV with exact raw function-body SHA-256 values, and asks Ghidra to decompile each discovered function into a local pseudocode file. First-time tool downloads are about 700 MB combined. Each run gets a timestamped project and output files.
 
 Compare another edition against the selected baseline:
 
@@ -39,6 +39,17 @@ Use an existing Ghidra installation instead of the automatic local download:
 ```
 
 To only fingerprint the file without running Ghidra, add `-InspectOnly`. Ghidra projects are saved under `local\ghidra-projects`, and CSV and pseudocode exports are saved directly under `local/`. Function discovery can miss functions. The generated C-like listing is Ghidra pseudocode and must not be counted as recovered source or committed to Git. Use it as private analysis material to guide reviewed, evidence-backed implementations.
+
+After generating inventories for multiple verified executable builds, link unique exact-byte function matches with:
+
+```powershell
+python .\tools\link_function_inventories.py `
+  .\local\functions-polish.csv `
+  .\local\functions-czech.csv `
+  --output .\local\polish-czech-links.json
+```
+
+The linker leaves repeated byte signatures unresolved instead of guessing between duplicate thunks. Exact matches can miss equivalent functions when code contains build-specific addresses or relocations. See [edition comparison](../../docs/editions.md) for current findings and limitations.
 
 ## Track progress
 

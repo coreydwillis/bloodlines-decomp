@@ -3,16 +3,41 @@
 import ghidra.app.script.GhidraScript;
 import ghidra.app.decompiler.DecompInterface;
 import ghidra.app.decompiler.DecompileResults;
+import ghidra.program.model.address.Address;
+import ghidra.program.model.address.AddressRange;
+import ghidra.program.model.address.AddressRangeIterator;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.FunctionIterator;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.io.BufferedWriter;
+import java.security.MessageDigest;
 
 public class ExportFunctionInventory extends GhidraScript {
     private String csv(String value) {
         return "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+
+    private String bodySha256(Function function) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        AddressRangeIterator ranges = function.getBody().getAddressRanges();
+        byte[] buffer = new byte[8192];
+        while (ranges.hasNext()) {
+            AddressRange range = ranges.next();
+            long remaining = range.getLength();
+            Address address = range.getMinAddress();
+            while (remaining > 0) {
+                int count = (int) Math.min(buffer.length, remaining);
+                currentProgram.getMemory().getBytes(address, buffer, 0, count);
+                digest.update(buffer, 0, count);
+                address = address.add(count);
+                remaining -= count;
+            }
+        }
+        StringBuilder result = new StringBuilder();
+        for (byte value : digest.digest()) result.append(String.format("%02x", value & 0xff));
+        return result.toString();
     }
 
     @Override
@@ -28,7 +53,7 @@ public class ExportFunctionInventory extends GhidraScript {
         boolean decompilerReady = pseudocode != null && decompiler.openProgram(currentProgram);
         try (BufferedWriter writer = Files.newBufferedWriter(output,
                 StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
-            writer.write("entry,name,bodyAddresses,thunk,symbolSource\n");
+            writer.write("entry,name,bodyAddresses,bodySha256,thunk,symbolSource\n");
             BufferedWriter sourceWriter = pseudocode == null ? null : Files.newBufferedWriter(pseudocode,
                 StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
             if (sourceWriter != null) {
@@ -41,6 +66,7 @@ public class ExportFunctionInventory extends GhidraScript {
                     Function function = functions.next();
                     writer.write(csv(function.getEntryPoint().toString()) + "," +
                         csv(function.getName()) + "," + function.getBody().getNumAddresses() + "," +
+                        bodySha256(function) + "," +
                         function.isThunk() + "," + csv(function.getSymbol().getSource().toString()) + "\n");
                     if (sourceWriter != null && decompilerReady) {
                         DecompileResults result = decompiler.decompileFunction(function, 30, monitor);
