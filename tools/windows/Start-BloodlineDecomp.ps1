@@ -10,7 +10,9 @@ param(
 
     [switch] $InspectOnly,
 
-    [switch] $ExportPseudocode
+    [switch] $ExportPseudocode,
+
+    [switch] $ScanEmbeddedMedia
 )
 
 $ErrorActionPreference = 'Stop'
@@ -204,8 +206,9 @@ try {
     if ($exePath.StartsWith($workspaceRoot + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
         $mappedExe = "${driveLetter}:\" + $exePath.Substring($workspaceRoot.Length + 1)
     }
-    $ghidraArguments = @($mappedProjectDir, $projectName, '-import', $mappedExe, '-scriptPath', $mappedScriptDir,
-        '-postScript', 'ExportFunctionInventory.java', $mappedCsv)
+    $ghidraArguments = @($mappedProjectDir, $projectName, '-scriptPath', $mappedScriptDir)
+    if (-not $ScanEmbeddedMedia) { $ghidraArguments += @('-preScript', 'DisableEmbeddedMediaAnalyzer.java') }
+    $ghidraArguments += @('-import', $mappedExe, '-postScript', 'ExportFunctionInventory.java', $mappedCsv)
     if ($ExportPseudocode) { $ghidraArguments += $mappedPseudocode }
     & $mappedHeadless @ghidraArguments
     $ghidraExitCode = $LASTEXITCODE
