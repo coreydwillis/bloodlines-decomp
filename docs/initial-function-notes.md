@@ -50,7 +50,7 @@ The three category-specific erase helpers also share a clear behavior. Each copi
 
 The post-delete loops write two globals before updating each later entry. `0x006D1B50` receives `0` for object deletion, `1` for light deletion, and `3` for particle deletion. `0x006D1B54` receives the current later-entry index. Those values flow through the shared update path at `0x00403EE0`, which reads the indexed entry and invokes `0x004085F0`. The writes and flow are directly visible in assembly. The semantic names and meaning outside this path remain unknown. `0x004085C0` is a bounds-checked accessor that returns the address of the selected 4-byte entry, or null for an invalid index. The lower-level update routine has multiple pointer-like inputs and allocation/reference-counting behavior, so its exact data model remains unresolved.
 
-Expanding the same xref investigation shows that the globals are shared by a wider deletion family. The following entries set `0x006D1B50` to the listed value, set `0x006D1B54` to the index of each shifted entry, and call `0x00403EE0` as they walk the remaining list:
+Expanding the same xref investigation shows that the globals are shared by a wider deletion family. The following entries call `0x00403EE0` as they walk the remaining list. The listed category values are recorded where the write was confirmed. The `deleteSoundGroup` path is included by its confirmed scene offset, while its category value remains unrecorded:
 
 | Entry VA | Error-string operation | Scene offset passed to list helpers | Category value |
 | --- | --- | ---: | ---: |
@@ -59,6 +59,7 @@ Expanding the same xref investigation shows that the globals are shared by a wid
 | `0x0040138E` | `deleteParticle` | `+0x120` | 3 |
 | `0x0040151A` | `deleteLocalFog` | `+0x130` | 6 |
 | `0x00401619` | `deleteSound` | `+0x150` | 7 |
+| `0x004017CB` | `deleteSoundGroup` | `+0x140` | not recorded |
 | `0x004018F2` | `deleteGroup` | `+0x308` | 4 |
 | `0x00401A70` | `deleteStartPoint` | `+0x170` | 12 |
 | `0x00401BC1` | `deleteSector` | `+0x2D4` | 11 |
@@ -68,8 +69,8 @@ The operation labels come from embedded error strings. The offsets and values co
 
 ## Evidence still needed
 
-- Inspect constructors and other methods that initialize or access the nine scene subobjects listed above. The scene loader independently confirms object, light, and particle offsets and their three-pointer storage layout. Corroborate all offsets across another executable edition.
-- Trace callers and callees of `0x00403EE0` and `0x004085F0` to determine the data represented by the globals at `0x006D1B50` and `0x006D1B54`. Their observed writes span nine deletion entries and use sparse category values.
+- Inspect constructors and other methods that initialize or access the ten scene subobjects listed above. The scene loader independently confirms object, light, and particle offsets and their three-pointer storage layout. Corroborate all offsets across another executable edition.
+- Trace callers and callees of `0x00403EE0` and `0x004085F0` to determine the data represented by the globals at `0x006D1B50` and `0x006D1B54`. The investigated deletion family has ten entries, with category values still unrecorded for `deleteSoundGroup`.
 - Confirm which object pointers are owned, borrowed, or reference-counted before reconstructing destruction behavior or the erase helper.
 - Compare nearby constructors and add synthetic tests for invalid indices, final-entry deletion, and deletion from the middle of each category.
 - Keep these names as analysis labels until the evidence is corroborated by xrefs, data layout, and runtime observations.
