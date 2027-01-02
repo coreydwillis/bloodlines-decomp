@@ -27,11 +27,13 @@ This is evidence for a pointer-array-like member layout used by the object list.
 
 The light and particle lists use parallel helper families. Their count, begin, and unchecked-entry functions each have the same exact body hashes as the corresponding object-list helper. The checked-slot helpers are separate bodies, each calling its own out-of-range failure path. This supports sharing the pointer-array behavior and type hypothesis across the three scene collections while keeping their per-list failure handling distinct.
 
+The three category-specific erase helpers also share a clear behavior. Each copies the 4-byte entries after the removed slot one position toward the front, destroys the final slot, and decreases the end pointer by four bytes. Their body hashes differ because each uses category-specific assignment and destruction helpers. This is a candidate ordered-array erase, with ownership semantics still unresolved.
+
 ## Evidence still needed
 
 - Map where the parallel helper families for lights and particles receive their `this` pointers, and corroborate that the three `+4` / `+8` layouts correspond to the scene's object, light, and particle arrays.
 - Trace the update callback at `0x00403ee0` and identify the meaning of the globals at `0x006d1b50` and `0x006d1b54`.
-- Confirm which object pointers are owned, borrowed, or reference-counted before reconstructing destruction behavior.
+- Confirm which object pointers are owned, borrowed, or reference-counted before reconstructing destruction behavior or the erase helper.
 - Compare nearby constructors and add synthetic tests for invalid indices, final-entry deletion, and deletion from the middle of each category.
 - Keep these names as analysis labels until the evidence is corroborated by xrefs, data layout, and runtime observations.
 
