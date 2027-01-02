@@ -8,9 +8,20 @@ The goal is to understand the original engine, recover and validate useful sourc
 
 The project starts with an executable inventory tool, a verified Polish fingerprint, and a staged [recovery plan](docs/plan.md). No game engine source has been recovered here. Compiler identity, subsystem boundaries and native portability remain to be established.
 
+### Decompilation progress
+
+| Measure | Progress |
+| --- | ---: |
+| Reviewed, source-backed functions | 0 |
+| Functions discovered by Ghidra 12.2 | 7,697 |
+| Evidence-backed byte-matched functions | 0 / 7,697 (0.00%) |
+| Matching code bytes | Not measured |
+
+**Current matching progress: 0.00% of Ghidra-discovered functions.** This is a provisional denominator from Ghidra 12.2 auto-analysis of the recorded Polish executable. Function discovery may be incomplete, and no compatible compiler or byte-matching method is established. Ghidra pseudocode and automatically named functions do not count as recovered source. Report matching functions and matching bytes separately, following the function-and-byte view used by the [Psychonauts decompilation](https://github.com/DrDecki/psychonauts-decomp).
+
 ## Start
 
-Use Python 3.10 or newer with your own legally obtained game installation.
+Use Python 3.10 or newer with your own legally obtained game installation. Optional PowerShell helpers are in [tools/windows](tools/windows/README.md).
 
 ```sh
 python tools/inspect_pe.py /path/to/Bloodline.exe
