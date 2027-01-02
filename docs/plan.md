@@ -41,10 +41,10 @@ Expose stable lifecycle and settings interfaces to the launcher. Keep original b
 
 Start at the three scene-deletion entries recorded in [initial function notes](initial-function-notes.md). Their embedded error strings give strong candidate names, and the object variant calls four small helpers that behave like pointer-array accessors. This family is narrow enough to investigate without claiming that Ghidra pseudocode is source.
 
-1. Map where the parallel count, begin, indexed-item and checked-slot helpers for lights and particles receive their `this` pointer. Their count, begin and unchecked-entry bodies already share exact hashes across all three lists.
-2. Follow the notification helper and the two global fields used while later entries are updated. Record address coordinate system and references for each finding.
+1. Map constructors and adjacent scene methods around the three array subobjects. The deletion entries directly pass scene offsets `+0xA8`, `+0xB8`, and `+0x120` to the list helpers, and the helper families share exact hashes for count, begin, and unchecked entry access.
+2. Follow the shared post-delete update path. The deletion loops write category values `0`, `1`, or `3` to `0x006D1B50`, and a shifted-entry index to `0x006D1B54`, before calling `0x00403EE0`. Resolve the helper's data flow and callers before assigning semantic names to these globals.
 3. Inspect constructors and allocation/free paths for the scene arrays. Keep pointer ownership and object lifetime uncommitted until cross-references or runtime evidence confirm them.
 4. Choose a leaf helper with simple inputs and outputs, implement a readable candidate in source, and test it with synthetic arrays, boundary indices and null storage.
 5. Identify the compiler and flags before attempting byte matching. Keep behavioral reconstruction, first-pass pseudocode and exact matching as separate progress counts.
 
-The new findings are name and behavior hypotheses tied to the Polish target hash and function-body hashes. None is counted as reviewed source or a byte match yet.
+The new findings are name and behavior hypotheses tied to the Polish target hash and function-body hashes. The offsets and global writes above are assembly-confirmed for this executable. None is counted as reviewed source or a byte match yet.

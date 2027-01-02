@@ -14,6 +14,8 @@ Each function's invalid-index branch refers to a distinct embedded message namin
 
 The pseudocode shows repeated structure across the three functions. Each checks an index against a category-specific count, fetches category-specific records, clears or destroys associated state, and iterates later entries to notify or update them. The light variant has additional cleanup. These similarities make the family a useful first slice for mapping scene storage and its update path.
 
+Direct call-site assembly confirms the embedded array-subobject addresses relative to the scene `this` pointer. `deleteObject` passes `this + 0xA8` to the object-list helpers, `deleteLight` passes `this + 0xB8`, and `deleteParticle` passes `this + 0x120`. These are confirmed offsets in this executable. They describe the starts of the observed array-like subobjects, not a complete scene class layout.
+
 Four helpers used by the object variant are now mapped behaviorally:
 
 | Entry VA | Candidate | Observed behavior |
@@ -29,10 +31,12 @@ The light and particle lists use parallel helper families. Their count, begin, a
 
 The three category-specific erase helpers also share a clear behavior. Each copies the 4-byte entries after the removed slot one position toward the front, destroys the final slot, and decreases the end pointer by four bytes. Their body hashes differ because each uses category-specific assignment and destruction helpers. This is a candidate ordered-array erase, with ownership semantics still unresolved.
 
+The post-delete loops write two globals before updating each later entry. `0x006D1B50` receives `0` for object deletion, `1` for light deletion, and `3` for particle deletion. `0x006D1B54` receives the current later-entry index. Those values flow through the shared update path at `0x00403EE0`, which reads the indexed entry and invokes `0x004085F0`. The writes and flow are directly visible in assembly. The semantic names and meaning outside this path remain unknown. `0x004085C0` is a bounds-checked accessor that returns the address of the selected 4-byte entry, or null for an invalid index. The lower-level update routine has multiple pointer-like inputs and allocation/reference-counting behavior, so its exact data model remains unresolved.
+
 ## Evidence still needed
 
-- Map where the parallel helper families for lights and particles receive their `this` pointers, and corroborate that the three `+4` / `+8` layouts correspond to the scene's object, light, and particle arrays.
-- Trace the update callback at `0x00403ee0` and identify the meaning of the globals at `0x006d1b50` and `0x006d1b54`.
+- Inspect constructors and other methods that initialize or access the scene subobjects at `+0xA8`, `+0xB8`, and `+0x120`, then corroborate these offsets across another executable edition.
+- Trace callers and callees of `0x00403EE0` and `0x004085F0` to determine the data represented by the globals at `0x006D1B50` and `0x006D1B54`.
 - Confirm which object pointers are owned, borrowed, or reference-counted before reconstructing destruction behavior or the erase helper.
 - Compare nearby constructors and add synthetic tests for invalid indices, final-entry deletion, and deletion from the middle of each category.
 - Keep these names as analysis labels until the evidence is corroborated by xrefs, data layout, and runtime observations.
