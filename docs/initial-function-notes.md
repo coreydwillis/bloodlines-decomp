@@ -38,6 +38,14 @@ The scene loader at `0x0043ED90` calls list-growth helpers with `this + 0xA8`, `
 | `0x004447D0` | `PointerArray::reserve` | 172 | Called with the light list at scene `+0xB8`; same control flow with type-specific allocation/copy helpers. |
 | `0x00444960` | `PointerArray::reserve` | 172 | Called with the particle list at scene `+0x120`; same control flow with type-specific allocation/copy helpers. |
 
+Further loader cross-references tie the scene's `+0x140` list to `deleteSoundGroup` at `0x004017CB`. Its count and element helpers use that subobject, while the scene loader calls its capacity-growth helper at the same offset. The loader also grows array-like subobjects at `+0xC8` and `+0x3F8`. Their data roles are not yet identified, so they remain unnamed layout observations.
+
+| Entry VA | Candidate | Body bytes | Observed behavior |
+| --- | --- | ---: | --- |
+| `0x00444880` | `PointerArray::reserve` | 172 | Scene loader grows an array-like subobject at `+0xC8`; element type is unknown. |
+| `0x00444A10` | `PointerArray::reserve` | 172 | Scene loader grows the sound-group list at `+0x140`. |
+| `0x00444F60` | `PointerArray::reserve` | 172 | Scene loader grows an array-like subobject at `+0x3F8`; element type is unknown. |
+
 The three category-specific erase helpers also share a clear behavior. Each copies the 4-byte entries after the removed slot one position toward the front, destroys the final slot, and decreases the end pointer by four bytes. Their body hashes differ because each uses category-specific assignment and destruction helpers. This is a candidate ordered-array erase, with ownership semantics still unresolved.
 
 The post-delete loops write two globals before updating each later entry. `0x006D1B50` receives `0` for object deletion, `1` for light deletion, and `3` for particle deletion. `0x006D1B54` receives the current later-entry index. Those values flow through the shared update path at `0x00403EE0`, which reads the indexed entry and invokes `0x004085F0`. The writes and flow are directly visible in assembly. The semantic names and meaning outside this path remain unknown. `0x004085C0` is a bounds-checked accessor that returns the address of the selected 4-byte entry, or null for an invalid index. The lower-level update routine has multiple pointer-like inputs and allocation/reference-counting behavior, so its exact data model remains unresolved.
