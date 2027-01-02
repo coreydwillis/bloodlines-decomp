@@ -17,6 +17,8 @@ def load_catalog(folder):
     ids = set()
     for path in sorted(Path(folder).glob("*.json")):
         entry = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(entry, dict):
+            raise ValueError(f"Invalid target record: {path.name} must contain a JSON object")
         target_id, digest = entry.get("id"), entry.get("sha256")
         if (not isinstance(target_id, str) or not target_id or target_id in ids or
                 not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest) or digest in entries):

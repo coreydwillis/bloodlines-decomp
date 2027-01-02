@@ -33,3 +33,11 @@ class IdentifyTests(unittest.TestCase):
                 (root / name).write_text(json.dumps(entry), encoding="utf-8")
             with self.assertRaises(ValueError):
                 load_catalog(root)
+
+    def test_non_object_records_rejected(self):
+        for value in ([], None, "sample", 7):
+            with self.subTest(value=value), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "invalid.json").write_text(json.dumps(value), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "must contain a JSON object"):
+                    load_catalog(root)
