@@ -29,6 +29,15 @@ This is evidence for a pointer-array-like member layout used by the object list.
 
 The light and particle lists use parallel helper families. Their count, begin, and unchecked-entry functions each have the same exact body hashes as the corresponding object-list helper. The checked-slot helpers are separate bodies, each calling its own out-of-range failure path. This supports sharing the pointer-array behavior and type hypothesis across the three scene collections while keeping their per-list failure handling distinct.
 
+The scene loader at `0x0043ED90` calls list-growth helpers with `this + 0xA8`, `this + 0xB8`, and `this + 0x120` for objects, lights, and particles. Assembly in those growth helpers reads the list subobject's begin pointer at `+4`, end pointer at `+8`, and allocation-end pointer at `+0xC`. The matching size helpers compute the live element count from end minus begin. The growth helpers compare requested count with allocated capacity, allocate and copy storage when needed, then update those three pointers. This confirms a three-pointer storage layout for these three lists. Ownership and element semantics remain separate questions.
+
+| Entry VA | Candidate | Body bytes | Observed behavior |
+| --- | --- | ---: | --- |
+| `0x004453A0` | `PointerArray::capacity` | 52 | Returns zero when begin is null, otherwise `(allocationEnd - begin) / 4`. The same body hash appears at `0x004453E0` and `0x00445530`. |
+| `0x00444720` | `PointerArray::reserve` | 172 | Called with the object list at scene `+0xA8`; grows storage when requested count exceeds capacity. |
+| `0x004447D0` | `PointerArray::reserve` | 172 | Called with the light list at scene `+0xB8`; same control flow with type-specific allocation/copy helpers. |
+| `0x00444960` | `PointerArray::reserve` | 172 | Called with the particle list at scene `+0x120`; same control flow with type-specific allocation/copy helpers. |
+
 The three category-specific erase helpers also share a clear behavior. Each copies the 4-byte entries after the removed slot one position toward the front, destroys the final slot, and decreases the end pointer by four bytes. Their body hashes differ because each uses category-specific assignment and destruction helpers. This is a candidate ordered-array erase, with ownership semantics still unresolved.
 
 The post-delete loops write two globals before updating each later entry. `0x006D1B50` receives `0` for object deletion, `1` for light deletion, and `3` for particle deletion. `0x006D1B54` receives the current later-entry index. Those values flow through the shared update path at `0x00403EE0`, which reads the indexed entry and invokes `0x004085F0`. The writes and flow are directly visible in assembly. The semantic names and meaning outside this path remain unknown. `0x004085C0` is a bounds-checked accessor that returns the address of the selected 4-byte entry, or null for an invalid index. The lower-level update routine has multiple pointer-like inputs and allocation/reference-counting behavior, so its exact data model remains unresolved.
@@ -51,7 +60,7 @@ The operation labels come from embedded error strings. The offsets and values co
 
 ## Evidence still needed
 
-- Inspect constructors and other methods that initialize or access the nine scene subobjects listed above, then corroborate these offsets across another executable edition.
+- Inspect constructors and other methods that initialize or access the nine scene subobjects listed above. The scene loader independently confirms object, light, and particle offsets and their three-pointer storage layout. Corroborate all offsets across another executable edition.
 - Trace callers and callees of `0x00403EE0` and `0x004085F0` to determine the data represented by the globals at `0x006D1B50` and `0x006D1B54`. Their observed writes span nine deletion entries and use sparse category values.
 - Confirm which object pointers are owned, borrowed, or reference-counted before reconstructing destruction behavior or the erase helper.
 - Compare nearby constructors and add synthetic tests for invalid indices, final-entry deletion, and deletion from the middle of each category.
