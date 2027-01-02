@@ -28,3 +28,5 @@ python tools/compare_targets.py /private/polish/Bloodline.exe /private/czech/Blo
 ```
 
 The first file is the baseline. Section comparisons are by table index and raw file bytes. They do not prove ABI or gameplay compatibility. No executable contents are exported. Record the source and edition of each input separately.
+
+Use `python tools/identify_target.py /private/Bloodline.exe` to check the reviewed catalog. Add `--require-known` when a script should fail for an unknown build. A catalog match identifies a build and does not establish runtime compatibility. Add records only after reviewing the fingerprint and its provenance.
