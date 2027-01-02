@@ -49,6 +49,7 @@ function Get-LocalGhidra {
         Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
     if ($found) { return (Split-Path -Parent (Split-Path -Parent $found)) }
 
+    # Fixed artifact and digest, cross-checked against the upstream release and Scoop Extras manifest.
     $releaseTag = 'Ghidra_12.2_build'
     $assetName = 'ghidra_12.2_PUBLIC_20261016.zip'
     $digest = '2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67'
@@ -66,6 +67,19 @@ function Get-LocalGhidra {
 
 function Set-LocalJdk {
     param([string] $ToolsRoot)
+    function Test-UsableJdk {
+        param([string] $JavaExe)
+        $javaBin = Split-Path -Parent $JavaExe
+        $javacExe = Join-Path $javaBin 'javac.exe'
+        if (-not (Test-Path -LiteralPath $javacExe -PathType Leaf)) { return $false }
+        $versionText = (& $JavaExe -XshowSettings:properties -version 2>&1 | Out-String)
+        if (($versionText -notmatch 'java\.specification\.version\s*=\s*(?:1\.)?(\d+)') -or
+            ([int]$Matches[1] -lt 25) -or ($versionText -notmatch 'sun\.arch\.data\.model\s*=\s*64')) {
+            return $false
+        }
+        return $true
+    }
+
     $javaCandidates = @()
     if ($env:JAVA_HOME) {
         $javaHomeExe = Join-Path $env:JAVA_HOME 'bin\java.exe'
@@ -74,8 +88,7 @@ function Set-LocalJdk {
     $pathJava = Get-Command java -ErrorAction SilentlyContinue
     if ($pathJava) { $javaCandidates += $pathJava.Source }
     foreach ($javaExe in ($javaCandidates | Select-Object -Unique)) {
-        $versionText = (& $javaExe -version 2>&1 | Out-String)
-        if (($versionText -match 'version "(?:1\.)?(\d+)') -and ([int]$Matches[1] -ge 25)) {
+        if (Test-UsableJdk -JavaExe $javaExe) {
             $javaHome = Split-Path -Parent (Split-Path -Parent $javaExe)
             $env:JAVA_HOME = $javaHome
             $javaBin = Join-Path $javaHome 'bin'
@@ -106,6 +119,9 @@ function Set-LocalJdk {
     }
     $env:JAVA_HOME = $jdkRoot
     $env:PATH = (Join-Path $jdkRoot 'bin') + [System.IO.Path]::PathSeparator + $env:PATH
+    if (-not (Test-UsableJdk -JavaExe (Join-Path $jdkRoot 'bin\java.exe'))) {
+        throw "The prepared JDK is not a usable 64-bit JDK 25+: $jdkRoot"
+    }
 }
 
 $exePath = (Resolve-Path -LiteralPath $Executable).Path

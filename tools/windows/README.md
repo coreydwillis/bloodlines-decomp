@@ -1,6 +1,6 @@
 # Windows PowerShell helpers
 
-These helpers prepare repeatable local analysis for the Polish Bloodline executable recorded in `targets/polish-1000000.json`. The main workflow fingerprints the executable, then uses the pinned Ghidra 12.2 release and a private JDK 25 if needed, verifies SHA-256 digests, imports the executable into a local project, runs Ghidra auto-analysis, and exports function metadata. Full-function pseudocode export is opt-in. It does not execute or modify the game. All downloads, reports, and Ghidra databases go under ignored `local/`.
+These helpers prepare repeatable local analysis for the Polish Bloodline executable recorded in `targets/polish-1000000.json`. The main workflow fingerprints the executable, then uses the pinned Ghidra 12.2 release and a private 64-bit JDK 25 if needed, verifies SHA-256 digests, imports the executable into a local project, runs Ghidra auto-analysis, and exports function metadata. The pinned Ghidra digest is checked into the script and cross-checked against the [upstream release](https://github.com/NationalSecurityAgency/ghidra/releases/tag/Ghidra_12.2_build) and [Scoop Extras manifest](https://github.com/ScoopInstaller/Extras/blob/master/bucket/ghidra.json). Full-function pseudocode export is opt-in. It does not execute or modify the game. All downloads, reports, and Ghidra databases go under ignored `local/`.
 
 ## Requirements
 
