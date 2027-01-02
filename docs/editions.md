@@ -7,7 +7,7 @@ Aim to share one recovered core across editions where evidence supports it. A de
 | Edition | Evidence | Support |
 | --- | --- | --- |
 | Polish | SHA-256 `d2ce3c0bb2b3efa69852ab0a0d237fd159f999cd24a5b71aa0aad4a5ba6781a6`, x86 PE | Baseline for research. Ghidra 12.2 discovered 7,697 functions. Launcher hooks are gated to this hash. |
-| Czech | Czech-labelled UDF image. Root contains a 723 MB `Setup.exe`. | Game executable not extracted. Fingerprint, compiler and runtime compatibility unverified. |
+| Czech | SHA-256 `5120c615375023dfc1638919de26ed242196192e2612ece56262c3b761deb09d`, x86 PE. Extracted `app/Bloodline.exe` from the Inno Setup 4.0.9 package. Ghidra 12.2 discovered 7,616 functions. | Function inventory available for comparison. Runtime compatibility unverified. |
 | Russian | SHA-256 `cd8a8bb0fb1e05a64031dd66278e4102177274376b4531c62122d25dba8cde38`, x86 PE. Extracted `DefaultComponent/Bloodline.exe` from the local InstallShield CABs. Ghidra 12.2 discovered 7,697 functions. | Function inventory available for comparison. Runtime compatibility unverified. |
 | English-labelled patch | Launcher disc comparison found matching Polish/English-labelled MSI, `DATA1.CAB` and `SETUP.EXE` hashes. | Treat as a Polish-derived installer for source grouping. Installed executable fingerprint is still needed to confirm. |
 | Other revisions | No verified inventory yet | Unknown. |
@@ -18,13 +18,15 @@ Eight local `Bloodline.exe` copies were found in launcher test/build folders. Ev
 
 The English-labelled BIN/CUE is a raw-sector disc image. The [launcher disc inventory](https://github.com/coreydwillis/Bloodline-Launcher/blob/main/docs/discs.md) reports that its selected MSI and cabinet contents match the Polish ISO. This is strong installer-level evidence of a shared executable payload. Keep the installed executable hash as the deciding fingerprint once a clean English-patched install is available.
 
-The Russian executable was extracted from the local InstallShield CABs with unshield 1.8.0. The Czech image exposes only its setup executable at disc root, so a Czech game executable and fingerprint remain unavailable. The existing Polish extraction routine validates Polish-specific cabinet and executable hashes, so it must not be used to certify or extract another edition. Russian and Czech media and extraction outputs remain local.
+The Russian executable was extracted from local InstallShield CABs with unshield 1.8.0. The Czech executable was extracted from its local Inno Setup package with innoextract 1.9. Neither installer was run. The existing Polish extraction routine validates Polish-specific cabinet and executable hashes, so it must not be used to certify or extract another edition. Edition media and extraction outputs remain local.
 
-## Polish and Russian function links
+## Cross-edition function links
 
-The Polish baseline and Russian executable each have 7,697 Ghidra-discovered functions. Their private inventories produce 3,128 unique exact-body links and 176 ambiguous shared signatures. The unique links are 40.64% of either inventory. The reviewed named scene subset has 12 exact links among 26 Polish scene functions. These are six `PointerArray::reserve`, three `PointerArray::eraseAt`, and three `PointerArray::slotAtChecked` entries. The 22,656-byte scene loader at Polish `0x0043ED90` has the same length in both builds but a different body hash. The three scene deletion wrappers and `deleteSoundGroup` do not have exact links. Other shared pointer-array helpers remain ambiguous across repeated signatures.
+The Polish inventory has 7,697 functions, Russian has 7,697, and Czech has 7,616. All three pairs have distinct executable hashes and differ in their `.text`, `.rdata`, `.data`, and `.rsrc` raw sections. Pairwise unique exact-body counts are 3,128 for Polish–Russian, 2,240 for Polish–Czech, and 2,241 for Russian–Czech. Each pair also has 176 ambiguous shared signatures. These counts are conservative byte links, not measures of source recovery or compatibility.
 
-The published [Polish–Russian named scene links](../targets/polish-russian-function-links.csv) contain only the reviewed exact links. Full inventories and raw link reports remain local. Matching bytes provide a candidate correspondence, not proof of shared source, ABI compatibility or equivalent behavior. Differing bytes can still represent related code when addresses or constants affect the body.
+Among 26 named Polish scene functions, 12 have unique exact-body links in Russian. These are six `PointerArray::reserve`, three `PointerArray::eraseAt`, and three `PointerArray::slotAtChecked` entries. Six have exact links in Czech, comprising the three `eraseAt` and three `slotAtChecked` entries. None of the named reserve functions link exactly into Czech. The three scene deletion wrappers and `deleteSoundGroup` have no exact links in either other build. The Polish scene loader at `0x0043ED90` is 22,656 bytes in both Polish and Russian but its Russian body hash differs.
+
+The reviewed named exact links are published in the [Polish–Russian table](../targets/polish-russian-function-links.csv) and the [Polish–Czech table](../targets/polish-czech-function-links.csv). Full inventories and raw link reports remain local. Matching bytes provide candidate correspondences, not proof of shared source, ABI compatibility or equivalent behavior. Differing bytes can still represent related code when addresses or constants affect the body.
 
 ## Shared core and edition adapters
 
@@ -53,4 +55,4 @@ Ghidra inventories now include `bodySha256`, the SHA-256 of each function's raw 
 python tools/link_function_inventories.py local/polish-functions.csv local/czech-functions.csv --output local/polish-czech-links.json
 ```
 
-Only unique signatures become links. If one signature appears multiple times in either build, the report marks it ambiguous and leaves the mapping unresolved. Exact raw-body matches are conservative evidence. Relocation-dependent bytes can hide equivalent functions, and identical short thunks can occur at many entries. This does not establish source identity, ABI compatibility or behavior equivalence. Keep full inventories and link reports local. The initial Polish inventory contains 7,697 functions. A Russian inventory is now available, while a Czech inventory remains pending an extracted Czech game executable.
+Only unique signatures become links. If one signature appears multiple times in either build, the report marks it ambiguous and leaves the mapping unresolved. Exact raw-body matches are conservative evidence. Relocation-dependent bytes can hide equivalent functions, and identical short thunks can occur at many entries. This does not establish source identity, ABI compatibility or behavior equivalence. Keep full inventories and link reports local. The Polish and Russian inventories contain 7,697 discovered functions each. The Czech inventory contains 7,616.
