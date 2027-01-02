@@ -96,11 +96,11 @@ The constructor and destructor call-site pairs are listed below to make the next
 | `+0x160` | `0x005B3B30` | `0x005B3B50` | Unresolved subobject |
 | `+0x170` | `0x005B3B70` | `0x005B3B90` | Unresolved subobject |
 | `+0x180` | `0x00567B10` | `0x00567B60` | Unresolved subobject |
-| `+0x2D4` | `0x005B3BB0` | `0x005B3BD0` | Unresolved subobject |
-| `+0x2E4` | `0x005B3BF0` | `0x005B3C10` | Unresolved subobject |
-| `+0x308` | `0x005B3C30` | `0x005B3C50` | Unresolved subobject |
+| `+0x2D4` | `0x005B3BB0` | `0x005B3BD0` | Four-byte array storage; per-entry cleanup stub is empty |
+| `+0x2E4` | `0x005B3BF0` | `0x005B3C10` | Four-byte array storage; per-entry cleanup stub is empty |
+| `+0x308` | `0x005B3C30` | `0x005B3C50` | Four-byte array storage; per-entry cleanup stub is empty |
 | `+0x3F8` | `0x005B3C70` | `0x005B3C90` | Four-byte array-like storage; element meaning unresolved |
-| `+0x40C` | `0x005B3CB0` | `0x005B3CD0` | Unresolved subobject |
+| `+0x40C` | `0x005B3CB0` | `0x005B3CD0` | Four-byte array storage; per-entry cleanup stub is empty |
 
 The helper pairs are not all unique by body. For example, the constructor reuses `0x005B3DD0` and the destructor reuses `0x005B3E10` for both `+0x5C` and `+0x6C`. The `+0x140` pointer-array classification is supported by `deleteSoundGroup` and loader growth evidence. Its element lifetime still needs separate analysis.
 
@@ -109,6 +109,8 @@ The inner cleanup calls for the four pointer arrays at `+0xA8`, `+0xB8`, `+0x120
 The array-like subobjects at `+0xC8` and `+0x3F8` also use begin, end, and allocation-end fields, iterate live entries at four-byte strides, and pass their backing pointer to `0x0065FD60` through category-specific wrappers before zeroing the three fields. Their per-entry cleanup paths end at `0x004098A0` and `0x0043ED80`, each a five-byte prologue-and-return function. This supports an array-storage classification with no per-entry cleanup in these destructor paths. The element meanings remain unknown.
 
 The subobjects at `+0x130`, `+0x150`, `+0x160`, and `+0x170` have the same three-pointer storage layout. Their destructor helpers compute capacity as `(allocationEnd - begin) / 4`, walk the live entries in four-byte steps, call category-specific cleanup wrappers, send the backing pointer to `0x0065FD60`, and zero the three fields. The per-entry wrapper leaves at `0x004057E0`, `0x00405800`, `0x00467060`, and `0x00405810` are all five-byte prologue-and-return functions. This confirms array storage with no per-entry destruction in those member cleanup paths. The existing delete-function evidence identifies roles for `+0x130`, `+0x150`, and `+0x170`; the role of `+0x160` and all element semantics remain unresolved.
+
+The same pattern appears at `+0x2D4`, `+0x2E4`, `+0x308`, and `+0x40C`. Each helper divides capacity by four, walks four-byte live entries, routes them to a per-entry wrapper ending at an empty five-byte leaf, passes the backing pointer through a category-specific wrapper to `0x0065FD60`, and clears begin, end, and allocation-end. Existing delete-function evidence identifies roles for `+0x2D4`, `+0x2E4`, and `+0x308`; the role of `+0x40C` remains unresolved. This describes storage teardown only and does not establish what the entries represent or their lifetime elsewhere.
 
 Three earlier members also use begin, end, and allocation-end fields, with distinct record strides. The destructor at `+0x30` divides capacity by `0x1C` and walks live records by `0x1C`; its per-record path ends at the empty leaf `0x0041B7F0`. The shared destructor for `+0x5C` and `+0x6C` uses an 8-byte stride and reaches the empty leaf `0x0041B980`. Their element meanings remain unresolved. The `+0x7C` destructor uses a 20-byte stride and walks records through `0x0041A550`, `0x0041BAC0`, `0x00417490`, and `0x00402C30`. The final helper calls `0x00403160` with flag `1`. That routine checks a field at `+4`, reads a byte at one byte before its stored pointer, decrements values other than `0` and `0xFF`, and routes the `0` or `0xFF` cases to `0x0065FD60` with the preceding address. This is a byte-based reference or allocation-control path inside each record. The byte's exact meaning and the record type remain unresolved.
 
