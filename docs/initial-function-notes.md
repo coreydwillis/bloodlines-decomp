@@ -27,6 +27,8 @@ Four helpers used by the object variant are now mapped behaviorally:
 
 This is evidence for a pointer-array-like member layout used by the object list. It does not identify the owning class's complete layout or the lifetime rules for pointed-to objects. The hashes and evidence references are in the same target notes CSV.
 
+A first-pass C candidate for the size helper is in [`src/candidates/pointer_array_size.c`](../src/candidates/pointer_array_size.c), with synthetic tests in [`tests/pointer_array_size_test.c`](../tests/pointer_array_size_test.c). Its 32-bit address view preserves the target's `+4`, `+8`, and `+0xC` member positions on a 64-bit host. The tests cover null begin, empty storage, a four-element range, and the target's integer division behavior. This candidate is based on the Polish assembly and is not recovered or byte-matched source.
+
 The light and particle lists use parallel helper families. Their count, begin, and unchecked-entry functions each have the same exact body hashes as the corresponding object-list helper. The checked-slot helpers are separate bodies, each calling its own out-of-range failure path. This supports sharing the pointer-array behavior and type hypothesis across the three scene collections while keeping their per-list failure handling distinct.
 
 The scene loader at `0x0043ED90` calls list-growth helpers with `this + 0xA8`, `this + 0xB8`, and `this + 0x120` for objects, lights, and particles. Assembly in those growth helpers reads the list subobject's begin pointer at `+4`, end pointer at `+8`, and allocation-end pointer at `+0xC`. The matching size helpers compute the live element count from end minus begin. The growth helpers compare requested count with allocated capacity, allocate and copy storage when needed, then update those three pointers. This confirms a three-pointer storage layout for these three lists. Ownership and element semantics remain separate questions.
@@ -84,4 +86,4 @@ The cleanup chain includes `0x0044C870`, which calls `0x0044AF00` with the same 
 
 ## Next implementation gate
 
-Do not move these functions into recovered source yet. First map the small accessor and notification helpers they call. Once a leaf helper has clear inputs and outputs, write a minimal implementation with synthetic tests. Byte matching remains blocked on identifying a compatible compiler and settings.
+The size helper has a first-pass candidate and synthetic tests. Compare it against the original target at runtime before treating it as behaviorally validated. Other accessors, deletion helpers, and notification paths still need their own narrow interfaces and tests. Byte matching remains blocked on identifying a compatible compiler and settings.
