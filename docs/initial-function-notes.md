@@ -74,11 +74,37 @@ The high-confidence `TEscene` constructor at `0x005B29E0` references the literal
 
 The high-confidence `TEscene` destructor at `0x005B35B4` invokes cleanup for the same 19 offsets in exact reverse order. The scalar-deleting wrapper at `0x00417370` calls this destructor and conditionally frees the object when the low bit of its deletion flag is set. This constructor/destructor symmetry confirms initialization and cleanup call sites for the observed member offsets. It does not establish every member's element type or ownership semantics.
 
+The constructor and destructor call-site pairs are listed below to make the next tracing pass reproducible. The helper addresses are call targets in the Polish build. The four list classifications are backed by the loader and deletion call sites described above. For the remaining members, the pair establishes only that the constructor initializes a subobject and the destructor calls a corresponding cleanup helper.
+
+| Scene offset | Constructor helper | Destructor helper | Current classification |
+| ---: | --- | --- | --- |
+| `+0x30` | `0x005B3D20` | `0x005B3D60` | Unresolved subobject |
+| `+0x5C` | `0x005B3DD0` | `0x005B3E10` | Unresolved subobject |
+| `+0x6C` | `0x005B3DD0` | `0x005B3E10` | Unresolved subobject |
+| `+0x7C` | `0x005B3E70` | `0x005B3EB0` | Unresolved subobject |
+| `+0xA8` | `0x005B3970` | `0x005B3990` | Object pointer array, storage/element ownership unresolved |
+| `+0xB8` | `0x005B39B0` | `0x005B39D0` | Light pointer array, storage/element ownership unresolved |
+| `+0xC8` | `0x005B39F0` | `0x005B3A10` | Unresolved array-like subobject |
+| `+0x120` | `0x005B3A30` | `0x005B3A50` | Particle pointer array, storage/element ownership unresolved |
+| `+0x130` | `0x005B3A70` | `0x005B3A90` | Unresolved subobject |
+| `+0x140` | `0x005B3AB0` | `0x005B3AD0` | Sound-group pointer array, storage/element ownership unresolved |
+| `+0x150` | `0x005B3AF0` | `0x005B3B10` | Unresolved subobject |
+| `+0x160` | `0x005B3B30` | `0x005B3B50` | Unresolved subobject |
+| `+0x170` | `0x005B3B70` | `0x005B3B90` | Unresolved subobject |
+| `+0x180` | `0x00567B10` | `0x00567B60` | Unresolved subobject |
+| `+0x2D4` | `0x005B3BB0` | `0x005B3BD0` | Unresolved subobject |
+| `+0x2E4` | `0x005B3BF0` | `0x005B3C10` | Unresolved subobject |
+| `+0x308` | `0x005B3C30` | `0x005B3C50` | Unresolved subobject |
+| `+0x3F8` | `0x005B3C70` | `0x005B3C90` | Unresolved array-like subobject |
+| `+0x40C` | `0x005B3CB0` | `0x005B3CD0` | Unresolved subobject |
+
+The helper pairs are not all unique by body. For example, the constructor reuses `0x005B3DD0` and the destructor reuses `0x005B3E10` for both `+0x5C` and `+0x6C`. The `+0x140` pointer-array classification is supported by `deleteSoundGroup` and loader growth evidence. Its element lifetime still needs separate analysis.
+
 The cleanup chain includes `0x0044C870`, which calls `0x0044AF00` with the same `this` pointer. `0x0044AF00` walks the object list at `this + 0xA8` in reverse and calls the named `TEscene::deleteObject` wrapper for qualifying entries. The constructor and destructor have no unique exact-body links in the available Russian or Czech inventories, so their cross-build identities remain unresolved. Function hashes and evidence notes are in [the Polish target notes](../targets/polish-function-notes.csv).
 
 ## Evidence still needed
 
-- Corroborate the constructor and destructor candidates against other executable editions. Trace ownership and element types for each scene subobject. The Polish build has matched constructor/destructor call sequences, while object, light, and particle storage has the established three-pointer layout.
+- Corroborate the constructor and destructor candidates against other executable editions. Trace ownership and element types for each scene subobject. The Polish build has matched constructor/destructor call sequences, while object, light, particle, and sound-group storage has pointer-array evidence.
 - Trace callers and callees of `0x00403EE0` and `0x004085F0` to determine the data represented by the globals at `0x006D1B50` and `0x006D1B54`. Nine investigated deletion entries use this shared path. The separate `deleteSoundGroup` entry at `+0x140` does not appear to use it.
 - Confirm which object pointers are owned, borrowed, or reference-counted before reconstructing destruction behavior or the erase helper.
 - Compare nearby constructors and add synthetic tests for invalid indices, final-entry deletion, and deletion from the middle of each category.
