@@ -66,9 +66,15 @@ Expanding the same xref investigation shows that nine deletion entries share the
 
 The operation labels come from embedded error strings. The offsets and values come from call-site assembly. Category values are sparse, and the table covers only the entries investigated so far. This strengthens the hypothesis that the globals form a shared update descriptor, though their names and all consumers remain undetermined.
 
+## Scene teardown candidate
+
+The Polish executable has a cleanup chain with assembly-supported links. `0x0044AF00` walks the object list at `this + 0xA8` in reverse and calls the named `TEscene::deleteObject` wrapper for qualifying entries. `0x0044C870` calls `0x0044AF00` with the same `this` pointer and then processes additional scene-owned members. The 648-byte function at `0x005B35B4` calls `0x0044C870`, then invokes cleanup helpers with `this` plus offsets including `0xA8`, `0xB8`, `0xC8`, `0x120`, `0x140`, `0x3F8`, and `0x40C`. Its 46-byte wrapper at `0x00417370` calls `0x005B35B4` and conditionally frees the object when the low bit of the deletion flag is set.
+
+This supports `0x005B35B4` as a scene-owner destructor candidate and identifies a broader teardown path. The class identity, exact destructor role, element types, and ownership behavior of each member still need confirmation. These functions have no unique exact-body links in the available Russian or Czech inventories, so their cross-build addresses remain unresolved. Function hashes and confidence notes are in [the Polish target notes](../targets/polish-function-notes.csv).
+
 ## Evidence still needed
 
-- Inspect constructors and other methods that initialize or access the ten scene subobjects listed above. The scene loader independently confirms object, light, and particle offsets and their three-pointer storage layout. Corroborate all offsets across another executable edition.
+- Identify the scene constructor and confirm the class identity of the destructor candidate. Trace initialization and ownership for each scene subobject. The scene loader and teardown chain confirm several offsets, while object, light, and particle storage has the established three-pointer layout.
 - Trace callers and callees of `0x00403EE0` and `0x004085F0` to determine the data represented by the globals at `0x006D1B50` and `0x006D1B54`. Nine investigated deletion entries use this shared path. The separate `deleteSoundGroup` entry at `+0x140` does not appear to use it.
 - Confirm which object pointers are owned, borrowed, or reference-counted before reconstructing destruction behavior or the erase helper.
 - Compare nearby constructors and add synthetic tests for invalid indices, final-entry deletion, and deletion from the middle of each category.
