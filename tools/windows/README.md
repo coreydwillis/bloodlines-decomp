@@ -20,6 +20,8 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 This writes a metadata-only JSON report to `local/`, verifies the known Polish SHA-256, and proceeds into Ghidra auto-analysis. It creates a private project and exports a function CSV with exact raw function-body SHA-256 values. The automatic Ghidra download is pinned to release 12.2 and checked against its recorded SHA-256, so repeated runs use a stable analysis version. First-time tool downloads are about 700 MB combined. Each run gets a timestamped project and output files.
 
+For function-focused runs, the helper disables Ghidra's `Embedded Media` analyzer before auto-analysis. That broad byte-signature scan can treat a false PNG signature in program data as malformed image data and log `Invalid PNG data`. Code, function, call-reference, and decompiler analysis remain enabled. To scan for embedded PNG, GIF, JPEG, WAV, and MIDI data as well, opt in with `-ScanEmbeddedMedia`. That mode can show the Ghidra warning again.
+
 Request a full Ghidra pseudocode export explicitly with `-ExportPseudocode`:
 
 ```powershell
